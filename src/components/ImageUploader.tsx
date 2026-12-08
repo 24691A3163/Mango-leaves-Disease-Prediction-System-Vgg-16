@@ -39,10 +39,15 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
     async function loadSamples() {
       try {
         setLoadingSamples(true);
-        const resp = await fetch('/samples/samples.json');
+        const baseUrl = import.meta.env.BASE_URL || '/';
+        const resp = await fetch(`${baseUrl}samples/samples.json`);
         if (resp.ok) {
-          const data = await resp.json();
-          if (isMounted) setSamples(data);
+          const data: SampleImage[] = await resp.json();
+          const normalized = data.map((s) => ({
+            ...s,
+            path: s.path.startsWith('http') ? s.path : `${baseUrl}${s.path.replace(/^\/+/, '')}`,
+          }));
+          if (isMounted) setSamples(normalized);
         }
       } catch (e) {
         console.warn('Could not load sample images list', e);

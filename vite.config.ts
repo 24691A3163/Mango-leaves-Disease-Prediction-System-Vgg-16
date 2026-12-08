@@ -3,7 +3,8 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  base: process.env.VITE_BASE_PATH || (command === 'serve' ? '/' : './'),
   plugins: [
     react(),
     {
@@ -40,4 +41,4 @@ export default defineConfig({
   optimizeDeps: {
     exclude: ['onnxruntime-web'],
   },
-});
+}));

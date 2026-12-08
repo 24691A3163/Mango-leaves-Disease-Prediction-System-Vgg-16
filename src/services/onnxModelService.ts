@@ -35,8 +35,12 @@ class OnnxModelService {
 
   private configureWasm() {
     try {
-      // Set wasmPaths to public/wasm directory where binaries were copied
-      ort.env.wasm.wasmPaths = '/wasm/';
+      // Resolve wasmPaths against Vite's BASE_URL so both root and GitHub Pages subpath deployments work
+      const baseUrl = import.meta.env.BASE_URL || '/';
+      ort.env.wasm.wasmPaths =
+        typeof window !== 'undefined'
+          ? new URL(`${baseUrl}wasm/`, window.location.href).href
+          : `${baseUrl}wasm/`;
       // Single thread ensures compatibility across all modern browsers without strict COOP/COEP header enforcement
       ort.env.wasm.numThreads = 1;
       ort.env.wasm.simd = true;
@@ -75,8 +79,9 @@ class OnnxModelService {
         this.statusMessage = 'Loading class labels...';
         this.errorMessage = null;
 
-        // 1. Fetch class names from public/models/class_names.json
-        const classNamesResp = await fetch('/models/class_names.json');
+        // 1. Fetch class names from models/class_names.json using BASE_URL
+        const baseUrl = import.meta.env.BASE_URL || '/';
+        const classNamesResp = await fetch(`${baseUrl}models/class_names.json`);
         if (!classNamesResp.ok) {
           throw new Error(`Failed to load class_names.json (${classNamesResp.status} ${classNamesResp.statusText})`);
         }
@@ -84,7 +89,7 @@ class OnnxModelService {
 
         // 2. Load ONNX model
         this.statusMessage = 'Loading VGG16 ONNX model into browser memory...';
-        const modelUrl = '/models/mango_leaf_vgg16.onnx';
+        const modelUrl = `${baseUrl}models/mango_leaf_vgg16.onnx`;
 
         // Check if model exists via HEAD or direct session creation
         const sessionOptions: ort.InferenceSession.SessionOptions = {
